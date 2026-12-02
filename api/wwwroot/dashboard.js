@@ -250,7 +250,7 @@
     $("#run-summary").innerHTML = run && !r?.running && run.status !== "running" ? `
       <div class="summary-banner ${run.failed ? "bad" : ""}">
         <b>${run.failed ? "Done, with failures" : run.healed ? "All tests passed thanks to self-healing" : "All tests passed"}</b>
-        <span>${plural(run.passed, "passed")} · ${run.healed} healed · ${run.failed} failed</span>
+        <span>${run.passed} passed · ${run.healed} healed · ${run.failed} failed</span>
         <a class="btn btn-primary" href="#results" data-open-run="${run.runId}">See details</a></div>`
       : r?.startedAt && !r.running && r.exitCode && !detail
         ? `<div class="summary-banner bad"><b>The runner could not start.</b><span>Open the runner log below for the error.</span></div>` : "";
