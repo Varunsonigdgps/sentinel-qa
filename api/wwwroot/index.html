@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sentinel QA: tests that fix themselves</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Self-healing Selenium test automation with flaky-test analytics. Python, Selenium, .NET, JavaScript and SQL Server.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z' fill='%232f5fd0'/%3E%3Cpath d='m10 16 4 4 8-8' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="topnav">
+  <a class="logo" href="#home" aria-label="Sentinel QA home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z" fill="#2f5fd0"/><path d="m10 16 4 4 8-8" stroke="#fff" stroke-width="3" fill="none"/></svg>
+    Sentinel QA
+  </a>
+  <nav id="nav">
+    <a href="#home" data-view="home">Guided demo</a>
+    <a href="#run" data-view="run">Run tests</a>
+    <a href="#lab" data-view="lab">UI Lab</a>
+    <a href="#results" data-view="results">Results</a>
+    <a href="#how" data-view="how">How it works</a>
+  </nav>
+  <span id="run-indicator" class="run-indicator" hidden><i></i>Tests running</span>
+</header>
+
+<main>
+  <!-- ================================================================ HOME -->
+  <section class="view" data-view="home">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Python · Selenium · .NET · JavaScript · SQL Server</p>
+        <h1>UI tests that fix themselves.</h1>
+        <p class="lead">When developers rename buttons and fields, normal Selenium tests break even though the app still works.
+          Sentinel QA remembers what each element looked like and <b>finds it again automatically</b>. It also tells you which tests are
+          <b>flaky</b> and <b>why</b> a test failed.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="#home" id="cta-demo">Start the 3-step demo</a>
+          <a class="btn btn-lg" href="#lab">Break the UI yourself</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="mini-test"><span class="dot passed"></span><code>#login-btn</code><span class="mini-tag">found</span></div>
+        <div class="mini-test broken"><span class="dot failed"></span><code>#login-btn</code><span class="mini-tag">renamed!</span></div>
+        <div class="mini-test healed"><span class="dot healed"></span><code>#signin-submit</code><span class="mini-tag">healed 72%</span></div>
+      </div>
+    </div>
+
+    <h2 class="section-title" id="steps-title">Try it in 3 steps <span class="muted">(about 1 minute)</span></h2>
+    <div class="steps" id="steps">
+      <article class="step" data-step="1">
+        <div class="step-num">1</div>
+        <h3>Teach the tests</h3>
+        <p>Run 7 Selenium tests on the <b>original</b> shop. Every element they touch is fingerprinted and saved in SQL Server.</p>
+        <p class="step-status" data-status></p>
+        <button class="btn btn-primary" type="button" data-run="v1">Run on original UI</button>
+      </article>
+      <article class="step" data-step="2">
+        <div class="step-num">2</div>
+        <h3>Break the UI</h3>
+        <p>Now run the same tests on a <b>refactored</b> shop where all 8 ids, names and classes were renamed. Normal tests would all fail.</p>
+        <p class="step-status" data-status></p>
+        <button class="btn btn-primary" type="button" data-run="v2">Run on refactored UI</button>
+      </article>
+      <article class="step" data-step="3">
+        <div class="step-num">3</div>
+        <h3>See what healed</h3>
+        <p>Check which locators were repaired and how confident the match was, then look for flaky tests and failure causes.</p>
+        <p class="step-status" data-status></p>
+        <a class="btn btn-primary" href="#results">Open results</a>
+      </article>
+    </div>
+
+    <div class="kpis compact" id="home-kpis"></div>
+  </section>
+
+  <!-- ================================================================ RUN -->
+  <section class="view" data-view="run" hidden>
+    <div class="run-layout">
+      <aside class="panel config">
+        <h2>Run the test suite</h2>
+        <fieldset>
+          <legend>1. Which version of the shop?</legend>
+          <label class="choice"><input type="radio" name="variant" value="v1" checked>
+            <span><b>Original UI</b><small>The markup the tests were written for.</small></span></label>
+          <label class="choice"><input type="radio" name="variant" value="v2">
+            <span><b>Refactored UI</b><small>8 ids, names and classes renamed by a "front-end team".</small></span></label>
+          <label class="choice"><input type="radio" name="variant" value="custom">
+            <span><b>My UI Lab design</b><small>The renames you made in the <a href="#lab">UI Lab</a>.</small></span></label>
+          <a class="small-link" id="preview-link" href="/demo/?variant=v1" target="_blank" rel="noopener">Preview this version ↗</a>
+        </fieldset>
+
+        <fieldset>
+          <legend>2. How strict should self-healing be?</legend>
+          <input type="range" id="threshold" min="0.30" max="0.95" step="0.05" value="0.60" aria-describedby="threshold-help">
+          <div class="range-row"><span>Lenient</span><b id="threshold-value">60%</b><span>Strict</span></div>
+          <p class="help" id="threshold-help"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Attempts per test</legend>
+          <div class="segmented" role="radiogroup" id="attempts">
+            <button type="button" data-attempts="1" role="radio">1</button>
+            <button type="button" data-attempts="2" role="radio" class="active">2</button>
+            <button type="button" data-attempts="3" role="radio">3</button>
+          </div>
+          <p class="help">A test that fails and then passes on retry is a sign of flakiness.</p>
+        </fieldset>
+
+        <button class="btn btn-primary btn-lg btn-block" id="run-btn" type="button">▶ Run 7 tests</button>
+      </aside>
+
+      <section class="panel live">
+        <div class="live-head">
+          <h2 id="live-title">Live run</h2>
+          <span id="live-chip" class="chip">idle</span>
+        </div>
+        <div class="progress"><span id="progress-bar"></span></div>
+        <div class="live-body">
+          <figure class="browser">
+            <div class="browser-bar"><i></i><i></i><i></i><span id="browser-url">headless Chrome</span></div>
+            <div class="browser-screen">
+              <img id="live-frame" alt="Live view of the browser the tests control" hidden>
+              <div id="live-placeholder" class="placeholder">Press <b>Run 7 tests</b> to watch Selenium drive the browser.
+                Elements light up <span class="g">green</span> when found and <span class="b">blue</span> when self-healed.</div>
+            </div>
+            <figcaption id="live-note">&nbsp;</figcaption>
+          </figure>
+          <ol class="checklist" id="checklist"></ol>
+        </div>
+        <div id="run-summary"></div>
+        <details class="log"><summary>Runner log</summary><pre id="live-log"></pre></details>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================================================================ LAB -->
+  <section class="view" data-view="lab" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>UI Lab: break the shop your way</h2>
+      </div>
+      <p class="lead small">Rename the elements the tests depend on, the way a real refactor would. The preview updates as you type.
+        Then run the tests and see whether self-healing can still find each element. Tip: change the <b>id</b> and the <b>button text</b>
+        together to make it harder.</p>
+      <div class="lab-actions">
+        <button class="btn" type="button" id="lab-random">🎲 Random refactor</button>
+        <button class="btn" type="button" id="lab-v2">Copy the v2 refactor</button>
+        <button class="btn" type="button" id="lab-reset">Reset to original</button>
+        <span class="spacer"></span>
+        <span id="lab-dirty" class="muted"></span>
+        <button class="btn" type="button" id="lab-save">Save</button>
+        <button class="btn btn-primary" type="button" id="lab-save-run">Save &amp; run tests</button>
+      </div>
+      <p id="lab-error" class="form-error" hidden></p>
+    </div>
+    <div class="lab-layout">
+      <div class="panel table-wrap">
+        <table class="lab-table">
+          <thead><tr><th>Element</th><th>id</th><th>name</th><th>Button text</th><th>Last run</th></tr></thead>
+          <tbody id="lab-rows"></tbody>
+        </table>
+      </div>
+      <div class="panel preview">
+        <div class="panel-head"><h2>Preview</h2><span class="hint">Orange labels show renamed ids</span></div>
+        <iframe id="lab-preview" title="Preview of the shop with your renames"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ RESULTS -->
+  <section class="view" data-view="results" hidden>
+    <div class="kpis" id="kpis"></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Results by run</h2>
+        <div class="legend"><span><i class="sw passed"></i>Passed</span><span><i class="sw healed"></i>Passed after self-healing</span><span><i class="sw failed"></i>Failed</span></div>
+      </div>
+      <div id="trend" class="trend"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><h2>Flaky tests</h2><span class="hint" title="Computed in SQL Server with the LAG() window function">How often a test flips between pass and fail across runs</span></div>
+        <div id="flaky"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Self-healing log</h2><span class="hint">Broken locators that were repaired</span></div>
+        <div id="healing"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>All runs</h2><span class="hint">Click a run to see every test, the probable cause and a screenshot</span>
+        <button class="btn btn-ghost btn-sm" id="reset-btn" type="button">Delete all data</button>
+      </div>
+      <div id="runs" class="table-wrap"></div>
+    </section>
+
+    <section class="panel" id="detail" hidden></section>
+  </section>
+
+  <!-- ================================================================ HOW -->
+  <section class="view" data-view="how" hidden>
+    <div class="panel">
+      <h2>How it works</h2>
+      <div class="arch">
+        <div class="arch-box"><b>Website</b><small>JavaScript</small></div><span class="arch-arrow">⇄</span>
+        <div class="arch-box"><b>REST API</b><small>ASP.NET Core, C#</small></div><span class="arch-arrow">⇄</span>
+        <div class="arch-box"><b>Database</b><small>Microsoft SQL Server</small></div>
+      </div>
+      <div class="arch">
+        <div class="arch-box"><b>Test runner</b><small>Python + Selenium</small></div><span class="arch-arrow">→</span>
+        <div class="arch-box"><b>Chrome</b><small>headless</small></div><span class="arch-arrow">→</span>
+        <div class="arch-box"><b>ShopLite</b><small>the app under test</small></div>
+      </div>
+      <ol class="how-list">
+        <li><b>Fingerprint.</b> Every time a locator such as <code>#login-btn</code> works, the runner saves what the element looks like:
+          tag, type, text, placeholder, aria-label, id, name, classes and the nearest parent id.</li>
+        <li><b>Detect.</b> When the locator stops matching, the runner collects every element on the page with the same tag.</li>
+        <li><b>Score.</b> Each candidate gets a weighted similarity score (below). Only attributes the original had are counted.</li>
+        <li><b>Heal or fail loudly.</b> If the best score reaches the threshold, the test continues with the new locator and the
+          change is logged. Otherwise the test fails with a clear message instead of clicking the wrong thing.</li>
+        <li><b>Learn.</b> The repaired locator is stored in SQL Server, so later runs use it straight away.</li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Try the matching yourself</h2><span class="hint">Same formula as the Python engine</span></div>
+      <div class="calc">
+        <div>
+          <label class="field">Original element (what the tests remember)
+            <select id="calc-element"></select></label>
+          <p class="help">Now describe the element on the changed page:</p>
+          <div class="calc-fields" id="calc-fields"></div>
+        </div>
+        <div>
+          <div class="score-ring" id="calc-score"></div>
+          <table class="breakdown"><thead><tr><th>Attribute</th><th class="num">Weight</th><th>Similarity</th></tr></thead>
+            <tbody id="calc-breakdown"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">Sentinel QA · built with Python, Selenium, ASP.NET Core, JavaScript and Microsoft SQL Server ·
+  <a href="https://github.com/Varunsonigdgps/sentinel-qa" target="_blank" rel="noopener">Source on GitHub</a></footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="lightbox" class="lightbox" hidden><img alt="Failure screenshot, enlarged"></div>
+<script src="/demo/elements.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

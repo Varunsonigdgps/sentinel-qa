@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShopLite (demo target app)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<!--
+  ShopLite is the application under test. It is deliberately imperfect:
+   - ?variant=v2 simulates a front-end refactor: ids, names and classes are renamed
+     (see RENAMES in shop.js). Tests written for v1 break unless they self-heal.
+   - "Recommendations" load after a random delay, so a fixed wait is flaky.
+   - The coupon service fails intermittently, like a real unreliable backend.
+-->
+<header class="topbar">
+  <span class="brand">ShopLite</span>
+  <span class="variant-tag" id="variant-tag"></span>
+  <span class="cart-pill">Cart: <span id="cart-count">0</span></span>
+</header>
+
+<main>
+  <section id="login-section" class="card">
+    <h2>Sign in</h2>
+    <label>Email <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="off"></label>
+    <label>Password <input id="password" name="password" type="password" placeholder="Password"></label>
+    <button id="login-btn" class="btn btn-primary" type="button">Log in</button>
+    <p id="login-error" class="error" hidden></p>
+    <p class="hint">Demo account: demo@shoplite.test / demo123</p>
+  </section>
+
+  <section id="shop-section" class="card" hidden>
+    <div class="row">
+      <h2 id="welcome">Products</h2>
+      <input id="search-box" name="q" type="search" placeholder="Search products" aria-label="Search products">
+    </div>
+    <ul id="product-list" class="products"></ul>
+
+    <div class="row">
+      <button id="load-recs" class="btn" type="button">Show recommendations</button>
+    </div>
+    <ul id="recs-list" class="products recs"></ul>
+
+    <h3>Checkout</h3>
+    <div class="row">
+      <input id="coupon-input" name="coupon" type="text" placeholder="Coupon code" aria-label="Coupon code">
+      <button id="apply-coupon" class="btn" type="button">Apply coupon</button>
+      <span id="coupon-status" class="muted"></span>
+    </div>
+    <p>Total: <strong id="cart-total">$0.00</strong></p>
+    <button id="checkout-btn" class="btn btn-primary" type="button">Place order</button>
+    <p id="order-confirmation" class="success" hidden></p>
+  </section>
+</main>
+<script src="elements.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>

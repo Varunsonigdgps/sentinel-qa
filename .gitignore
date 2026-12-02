@@ -1,0 +1,8 @@
+bin/
+obj/
+__pycache__/
+*.pyc
+api/wwwroot/screenshots/
+.vs/
+.vscode/
+.env
